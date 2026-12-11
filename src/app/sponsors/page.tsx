@@ -4,7 +4,8 @@ import { loadSponsorData } from "@/lib/sponsors/data";
 
 export const metadata = { title: "Compare sponsors | PathWise" };
 
-export default async function SponsorsPage() {
+export default async function SponsorsPage({ searchParams }: { searchParams: Promise<{ category?: string; months?: string }> }) {
+  const sp = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const { bundles, gov, error } = await loadSponsorData(supabase);
@@ -19,6 +20,11 @@ export default async function SponsorsPage() {
     hasJourney = !!j;
     const { data: opts } = await supabase.from("journey_sponsor_options").select("sponsor_id,status");
     for (const o of opts ?? []) saved[o.sponsor_id] = o.status;
+  }
+  // Starting filters from the landing page's comparison bar. Only used when there are no questionnaire answers.
+  const months = Number(sp.months);
+  if (!defaults && (sp.category === "intern" || sp.category === "trainee") && Number.isInteger(months) && months >= 1 && months <= 18) {
+    defaults = { category: sp.category, months, careerField: "other", residence: "", citizenship: "", education: "" };
   }
   return (
     <div className="wrap" style={{ padding: "28px 20px" }}>
